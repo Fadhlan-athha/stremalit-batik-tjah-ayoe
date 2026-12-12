@@ -40,7 +40,6 @@ dashboard/
 ├── data/                            # Dataset
 │   ├── katalog.csv                  # 33 produk riil
 │   ├── faq.csv                      # 35 FAQ terkurasi
-│   └── showroom.csv                 # 8 lokasi fisik
 ├── models/
 │   └── model_harga.pkl              # Model prediksi harga (Ridge Regression)
 ├── .streamlit/
