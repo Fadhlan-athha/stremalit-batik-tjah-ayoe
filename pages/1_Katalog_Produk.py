@@ -100,13 +100,16 @@ with col_btn:
         "Status_Stok": "Status"
     })
     csv_bytes = export_df.to_csv(index=False).encode("utf-8")
-    st.download_button(
-        "Export CSV Katalog",
-        data=csv_bytes,
-        file_name="katalog_batik_tjah_ayoe.csv",
-        mime="text/csv",
-        use_container_width=True
-    )
+    # Wrap tombol supaya natural width (tidak full column), align kanan.
+    spacer_exp, btn_exp = st.columns([1, 2])
+    with btn_exp:
+        st.download_button(
+            "Export CSV Katalog",
+            data=csv_bytes,
+            file_name="katalog_batik_tjah_ayoe.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
 
 st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
 
@@ -114,15 +117,19 @@ st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
 # RENDER TABLE dengan thumbnail GAMBAR
 # =============================================================================
 def status_badge(status: str) -> str:
+    # white-space:nowrap + display:inline-block agar badge tidak pecah 2 baris di mobile
     if status == "Tersedia":
         return ('<span style="color:#5E7A3F;background:#F0F5E8;border:1px solid #5E7A3F;'
-                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;">Tersedia</span>')
+                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;'
+                'white-space:nowrap;display:inline-block;">Tersedia</span>')
     elif status == "Terbatas":
         return ('<span style="color:#B86A4E;background:#FDF2E6;border:1px solid #B86A4E;'
-                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;">Terbatas</span>')
+                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;'
+                'white-space:nowrap;display:inline-block;">Terbatas</span>')
     else:
         return ('<span style="color:#A74E5F;background:#FBE8EC;border:1px solid #A74E5F;'
-                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;">Stok Tipis</span>')
+                'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;'
+                'white-space:nowrap;display:inline-block;">Stok Tipis</span>')
 
 
 if len(df_filtered) == 0:
@@ -134,10 +141,10 @@ else:
         '<style>.bta-catalog-table tbody tr:hover { background:#FDFBF6; cursor:pointer; }</style>'
     )
     table_parts.append(
-        '<div style="background:#FFFFFF;border:1px solid #EDE8DD;border-radius:10px;overflow:hidden;">'
+        '<div style="background:#FFFFFF;border:1px solid #EDE8DD;border-radius:10px;overflow-x:auto;-webkit-overflow-scrolling:touch;">'
     )
     table_parts.append(
-        '<table class="bta-catalog-table" style="width:100%;border-collapse:collapse;">'
+        '<table class="bta-catalog-table" style="width:100%;border-collapse:collapse;min-width:720px;">'
     )
 
     # Table header

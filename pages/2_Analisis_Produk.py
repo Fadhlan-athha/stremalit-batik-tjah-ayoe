@@ -48,7 +48,7 @@ with col1:
             f"Teknik {harga_per_teknik.index[-1]} memiliki premi harga tertinggi di portofolio."
         )
 
-        labels = [f"{t} ({c} produk)" for t, c in zip(harga_per_teknik.index, harga_per_teknik["count"])]
+        labels = [f"{t[:20]}" for t in harga_per_teknik.index]  # shorter labels tanpa produk count (ada di hover)
         colors_bar = [BTA_CHART_PALETTE[i % len(BTA_CHART_PALETTE)] for i in range(len(harga_per_teknik))]
 
         fig_teknik = go.Figure(data=[go.Bar(
@@ -57,18 +57,21 @@ with col1:
             orientation="h",
             marker=dict(color=colors_bar, line=dict(width=0)),
             text=[format_rupiah_short(int(v)) for v in harga_per_teknik["mean_harga"]],
-            textposition="outside",
-            textfont=dict(family="DM Sans", size=12, color="#1A2238"),
-            hovertemplate="<b>%{y}</b><br>Rata-rata: Rp %{x:,.0f}<extra></extra>"
+            # textposition auto: inside bar jika muat, outside jika tidak (fit mobile & desktop)
+            textposition="auto",
+            textfont=dict(family="DM Sans", size=11, color="#FFFFFF"),
+            customdata=harga_per_teknik["count"].tolist(),
+            hovertemplate="<b>%{y}</b> (%{customdata} produk)<br>Rata-rata: Rp %{x:,.0f}<extra></extra>"
         )])
 
         layout1 = {**get_plotly_layout_defaults(),
                    "height": 320, "showlegend": False,
                    "xaxis": dict(gridcolor="#EDE8DD", linecolor="#EDE8DD", showticklabels=False,
-                                  range=[0, harga_per_teknik["mean_harga"].max() * 1.3]),
+                                  range=[0, harga_per_teknik["mean_harga"].max() * 1.15]),
                    "yaxis": dict(gridcolor="#FFFFFF", linecolor="#FFFFFF",
-                                  tickfont=dict(size=12, color="#1A2238")),
-                   "margin": dict(l=20, r=90, t=10, b=20)}
+                                  tickfont=dict(size=11, color="#1A2238"),
+                                  automargin=True),
+                   "margin": dict(l=120, r=20, t=10, b=20)}
         fig_teknik.update_layout(**layout1)
         st.plotly_chart(fig_teknik, use_container_width=True, config={"displayModeBar": False})
 
@@ -87,18 +90,19 @@ with col2:
             y=motif_counts.values.tolist(),
             marker=dict(color=BTA_CHART_PALETTE[:len(motif_counts)], line=dict(width=0)),
             text=motif_counts.values.tolist(),
-            textposition="outside",
-            textfont=dict(family="DM Sans", size=12, color="#1A2238"),
+            textposition="auto",
+            textfont=dict(family="DM Sans", size=11, color="#FFFFFF"),
             hovertemplate="<b>%{x}</b><br>%{y} produk<extra></extra>"
         )])
 
         layout2 = {**get_plotly_layout_defaults(),
                    "height": 320, "showlegend": False,
                    "xaxis": dict(gridcolor="#FFFFFF", linecolor="#EDE8DD",
-                                  tickfont=dict(size=11, color="#1A2238")),
+                                  tickfont=dict(size=10, color="#1A2238"),
+                                  tickangle=-30, automargin=True),
                    "yaxis": dict(gridcolor="#EDE8DD", linecolor="#EDE8DD",
-                                  showticklabels=False, range=[0, motif_counts.max() * 1.25]),
-                   "margin": dict(l=20, r=20, t=30, b=40)}
+                                  showticklabels=False, range=[0, motif_counts.max() * 1.15]),
+                   "margin": dict(l=20, r=20, t=10, b=70)}
         fig_motif.update_layout(**layout2)
         st.plotly_chart(fig_motif, use_container_width=True, config={"displayModeBar": False})
 
@@ -127,22 +131,23 @@ with col3:
         tier_colors = ["#5E7A3F", "#2C4870", "#B86A4E"]
 
         fig_tier = go.Figure(data=[go.Bar(
-            x=tier_counts.index.tolist(),
+            x=["Entry", "Core", "Premium"],  # shorter labels for mobile fit
             y=tier_counts.values.tolist(),
             marker=dict(color=tier_colors, line=dict(width=0)),
-            text=[f"{v} produk<br>({v/len(df)*100:.0f}%)" for v in tier_counts.values],
-            textposition="outside",
-            textfont=dict(family="DM Sans", size=11, color="#1A2238"),
-            hovertemplate="<b>%{x}</b><br>%{y} produk<extra></extra>"
+            text=[f"{v} produk ({v/len(df)*100:.0f}%)" for v in tier_counts.values],
+            textposition="auto",
+            textfont=dict(family="DM Sans", size=11, color="#FFFFFF"),
+            customdata=tier_counts.index.tolist(),
+            hovertemplate="<b>%{customdata}</b><br>%{y} produk<extra></extra>"
         )])
 
         layout3 = {**get_plotly_layout_defaults(),
                    "height": 320, "showlegend": False,
                    "xaxis": dict(gridcolor="#FFFFFF", linecolor="#EDE8DD",
-                                  tickfont=dict(size=11, color="#1A2238")),
+                                  tickfont=dict(size=12, color="#1A2238"), automargin=True),
                    "yaxis": dict(gridcolor="#EDE8DD", linecolor="#EDE8DD",
-                                  showticklabels=False, range=[0, tier_counts.max() * 1.45]),
-                   "margin": dict(l=20, r=20, t=30, b=40)}
+                                  showticklabels=False, range=[0, tier_counts.max() * 1.25]),
+                   "margin": dict(l=20, r=20, t=20, b=40)}
         fig_tier.update_layout(**layout3)
         st.plotly_chart(fig_tier, use_container_width=True, config={"displayModeBar": False})
 
@@ -176,9 +181,13 @@ with col4:
             values=bahan_counts.values.tolist(),
             hole=0.5,
             marker=dict(colors=BTA_CHART_PALETTE[:len(bahan_counts)], line=dict(color="#FFFFFF", width=2)),
-            textinfo="label+percent",
-            textposition="outside",
+            # Persentase di dalam slice + legend bottom agar label tidak terpotong
+            textinfo="percent",
+            textposition="inside",
+            insidetextorientation="horizontal",
+            textfont=dict(size=11, color="#FFFFFF", family="DM Sans"),
             hovertemplate="<b>%{label}</b><br>%{value} produk (%{percent})<extra></extra>",
+            showlegend=True
         )])
 
         fig_bahan.add_annotation(
@@ -188,8 +197,15 @@ with col4:
         )
 
         layout4 = {**get_plotly_layout_defaults(),
-                   "height": 320, "showlegend": False,
-                   "margin": dict(l=20, r=20, t=10, b=20)}
+                   "height": 380, "showlegend": True,
+                   "legend": dict(
+                       orientation="h",
+                       yanchor="bottom", y=-0.2,
+                       xanchor="center", x=0.5,
+                       font=dict(size=11, color="#1A2238", family="DM Sans"),
+                       itemsizing="constant"
+                   ),
+                   "margin": dict(l=20, r=20, t=10, b=70)}
         fig_bahan.update_layout(**layout4)
         st.plotly_chart(fig_bahan, use_container_width=True, config={"displayModeBar": False})
 
@@ -212,7 +228,7 @@ with col5:
             "Benchmark harga antar lini koleksi untuk kalibrasi positioning."
         )
 
-        labels_kat = [f"{t} ({c} produk)" for t, c in zip(harga_per_kat.index, harga_per_kat["count"])]
+        labels_kat = [f"{t[:22]}" for t in harga_per_kat.index]
         colors_kat = [BTA_CHART_PALETTE[i % len(BTA_CHART_PALETTE)] for i in range(len(harga_per_kat))]
 
         fig_kat = go.Figure(data=[go.Bar(
@@ -221,18 +237,19 @@ with col5:
             orientation="h",
             marker=dict(color=colors_kat, line=dict(width=0)),
             text=[format_rupiah_short(int(v)) for v in harga_per_kat["mean_harga"]],
-            textposition="outside",
-            textfont=dict(family="DM Sans", size=11, color="#1A2238"),
-            hovertemplate="<b>%{y}</b><br>Rata-rata: Rp %{x:,.0f}<extra></extra>"
+            textposition="auto",
+            textfont=dict(family="DM Sans", size=11, color="#FFFFFF"),
+            customdata=harga_per_kat["count"].tolist(),
+            hovertemplate="<b>%{y}</b> (%{customdata} produk)<br>Rata-rata: Rp %{x:,.0f}<extra></extra>"
         )])
 
         layout5 = {**get_plotly_layout_defaults(),
                    "height": 340, "showlegend": False,
                    "xaxis": dict(gridcolor="#EDE8DD", linecolor="#EDE8DD", showticklabels=False,
-                                  range=[0, harga_per_kat["mean_harga"].max() * 1.35]),
+                                  range=[0, harga_per_kat["mean_harga"].max() * 1.15]),
                    "yaxis": dict(gridcolor="#FFFFFF", linecolor="#FFFFFF",
-                                  tickfont=dict(size=11, color="#1A2238")),
-                   "margin": dict(l=20, r=90, t=10, b=20)}
+                                  tickfont=dict(size=11, color="#1A2238"), automargin=True),
+                   "margin": dict(l=130, r=20, t=10, b=20)}
         fig_kat.update_layout(**layout5)
         st.plotly_chart(fig_kat, use_container_width=True, config={"displayModeBar": False})
 
@@ -251,19 +268,19 @@ with col6:
             x=pewarna_counts.values.tolist(),
             orientation="h",
             marker=dict(color=["#B86A4E", "#5E7A3F"][:len(pewarna_counts)], line=dict(width=0)),
-            text=[f"{v} produk ({v/len(df)*100:.1f}%)" for v in pewarna_counts.values],
-            textposition="outside",
-            textfont=dict(family="DM Sans", size=12, color="#1A2238"),
+            text=[f"{v} ({v/len(df)*100:.0f}%)" for v in pewarna_counts.values],
+            textposition="auto",
+            textfont=dict(family="DM Sans", size=12, color="#FFFFFF"),
             hovertemplate="<b>%{y}</b><br>%{x} produk<extra></extra>"
         )])
 
         layout6 = {**get_plotly_layout_defaults(),
                    "height": 340, "showlegend": False,
                    "xaxis": dict(gridcolor="#EDE8DD", linecolor="#EDE8DD", showticklabels=False,
-                                  range=[0, pewarna_counts.max() * 1.45]),
+                                  range=[0, pewarna_counts.max() * 1.15]),
                    "yaxis": dict(gridcolor="#FFFFFF", linecolor="#FFFFFF",
-                                  tickfont=dict(size=13, color="#1A2238")),
-                   "margin": dict(l=60, r=130, t=10, b=20)}
+                                  tickfont=dict(size=12, color="#1A2238"), automargin=True),
+                   "margin": dict(l=100, r=20, t=10, b=20)}
         fig_pewarna.update_layout(**layout6)
         st.plotly_chart(fig_pewarna, use_container_width=True, config={"displayModeBar": False})
 

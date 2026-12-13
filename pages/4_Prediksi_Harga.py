@@ -1,6 +1,7 @@
 """
 Halaman Prediksi Harga - Simulator prediksi harga retail optimal SKU baru.
 Model: Ridge Regression (alpha=10) dengan log-transform target.
+Hasil prediksi di-gate di belakang session_state agar tidak muncul sebelum user submit.
 """
 import streamlit as st
 import pandas as pd
@@ -19,6 +20,14 @@ if not check_authentication():
     st.stop()
 
 render_sidebar(current_page="prediksi")
+
+# =============================================================================
+# SESSION STATE INIT - gate hasil prediksi di belakang submit
+# =============================================================================
+if "prediksi_submitted" not in st.session_state:
+    st.session_state.prediksi_submitted = False
+if "prediksi_data" not in st.session_state:
+    st.session_state.prediksi_data = None
 
 # Load model dan data
 model_bundle = load_model()
@@ -118,218 +127,262 @@ with col_form:
                 type="primary"
             )
 
+        # Setelah form submit, simpan data input ke session_state
+        if submitted:
+            st.session_state.prediksi_submitted = True
+            st.session_state.prediksi_data = {
+                "kategori": kategori,
+                "teknik": teknik,
+                "pewarna": pewarna,
+                "jml_size": jml_size,
+                "jml_warna": jml_warna,
+            }
+
 with col_hasil:
-    input_data = pd.DataFrame([{
-        "Kategori": kategori,
-        "Teknik Pembuatan": teknik,
-        "Jenis Pewarna": pewarna,
-        "Jumlah_Size": jml_size,
-        "Jumlah_Warna": jml_warna
-    }])
-
-    # Prediksi
-    pred_log = pipeline.predict(input_data)[0]
-    pred = np.expm1(pred_log)
-
-    confidence_width = metrics["loocv_mae"]
-    pred_lower = max(0, pred - confidence_width)
-    pred_upper = pred + confidence_width
-
-    cogs_est = pred * 0.55
-    margin_pct = ((pred - cogs_est) / pred) * 100
-
-    if pred < 800_000:
-        segmen = "Entry - Akuisisi Pelanggan"
-        segmen_color = "#5E7A3F"
-    elif pred <= 1_100_000:
-        segmen = "Mid-Core Heritage"
-        segmen_color = "#2C4870"
+    if not st.session_state.prediksi_submitted:
+        # Placeholder empty state - hasil belum ditampilkan sebelum user submit
+        placeholder_html = (
+            '<div style="background:#FFFFFF;border:1px dashed #DDD6C7;'
+            'border-radius:10px;padding:48px 32px;text-align:center;'
+            'min-height:320px;display:flex;flex-direction:column;'
+            'align-items:center;justify-content:center;">'
+            '<div style="font-family:\'Instrument Serif\',serif;font-size:28px;'
+            'color:#6B6B6B;font-style:italic;line-height:1.3;margin-bottom:10px;">'
+            'Hasil prediksi akan muncul di sini</div>'
+            '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
+            'color:#9B9B9B;max-width:360px;line-height:1.5;">'
+            'Atur parameter produk di panel kiri, lalu klik tombol '
+            '<strong style="color:#1A2238;">Hitung Prediksi Harga</strong> '
+            'untuk melihat estimasi harga ritel optimal dan kontribusi faktor.</div>'
+            '</div>'
+        )
+        st.markdown(placeholder_html, unsafe_allow_html=True)
     else:
-        segmen = "Premium Atelier"
-        segmen_color = "#B86A4E"
+        # Ambil data dari session_state (dari submit terakhir)
+        data = st.session_state.prediksi_data
+        input_data = pd.DataFrame([{
+            "Kategori": data["kategori"],
+            "Teknik Pembuatan": data["teknik"],
+            "Jenis Pewarna": data["pewarna"],
+            "Jumlah_Size": data["jml_size"],
+            "Jumlah_Warna": data["jml_warna"]
+        }])
 
-    hasil_html = (
-        '<div style="background:#FFFFFF;border:1px solid #EDE8DD;border-radius:10px;'
-        'padding:28px 32px;margin-bottom:16px;">'
-        '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
-        'color:#6B6B6B;letter-spacing:0.15em;text-transform:uppercase;">'
-        'ESTIMASI HARGA RITEL OPTIMAL</div>'
-        '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:16px;">'
-        f'<div style="font-family:\'Instrument Serif\',serif;font-size:56px;'
-        f'color:{segmen_color};line-height:1;letter-spacing:-0.02em;">'
-        f'{format_rupiah(int(pred))}</div>'
-        '<div style="text-align:right;">'
-        '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
-        'color:#6B6B6B;margin-bottom:4px;">Margin Proyeksi</div>'
-        f'<div style="font-family:\'Instrument Serif\',serif;font-size:28px;color:#1A2238;">'
-        f'{margin_pct:.0f}%</div>'
-        '</div></div>'
-        '<div style="margin-top:20px;display:flex;justify-content:space-between;'
-        'padding-top:16px;border-top:1px solid #EDE8DD;">'
-        '<div>'
-        '<span style="font-family:\'DM Sans\',sans-serif;font-size:12px;color:#6B6B6B;">Rentang kepercayaan: </span>'
-        '<span style="font-family:\'DM Sans\',sans-serif;font-size:13px;color:#1A2238;font-weight:500;">'
-        f'{format_rupiah(int(pred_lower))} - {format_rupiah(int(pred_upper))}</span>'
-        '</div>'
-        '<div>'
-        f'<span style="background:{segmen_color}22;color:{segmen_color};'
-        'padding:4px 12px;border-radius:999px;font-family:\'DM Sans\',sans-serif;'
-        f'font-size:11px;font-weight:500;">Segmen: {segmen}</span>'
-        '</div></div>'
-        '</div>'
-    )
-    st.markdown(hasil_html, unsafe_allow_html=True)
+        # Prediksi
+        pred_log = pipeline.predict(input_data)[0]
+        pred = np.expm1(pred_log)
 
-    # Kontribusi faktor harga
-    try:
-        coefs = pipeline.named_steps["model"].coef_
-        feature_names = pipeline.named_steps["preprocessor"].get_feature_names_out()
+        confidence_width = metrics["loocv_mae"]
+        pred_lower = max(0, pred - confidence_width)
+        pred_upper = pred + confidence_width
 
-        contribution = {}
-        for feat_cat in feature_categorical:
-            prefix = f"cat__{feat_cat}_"
-            contribution[feat_cat] = sum(abs(coefs[i]) for i, name in enumerate(feature_names) if name.startswith(prefix))
-        for feat_num in feature_numeric:
-            prefix = f"num__{feat_num}"
-            contribution[feat_num] = sum(abs(coefs[i]) for i, name in enumerate(feature_names) if name == prefix)
+        cogs_est = pred * 0.55
+        margin_pct = ((pred - cogs_est) / pred) * 100
 
-        total = sum(contribution.values())
-        contribution_pct = {k: (v / total * 100) if total > 0 else 0 for k, v in contribution.items()}
+        if pred < 800_000:
+            segmen = "Entry - Akuisisi Pelanggan"
+            segmen_color = "#5E7A3F"
+        elif pred <= 1_100_000:
+            segmen = "Mid-Core Heritage"
+            segmen_color = "#2C4870"
+        else:
+            segmen = "Premium Atelier"
+            segmen_color = "#B86A4E"
 
-        label_map = {
-            "Teknik Pembuatan": "Teknik Pembatikan",
-            "Kategori": "Lini Koleksi",
-            "Jenis Pewarna": "Jenis Pewarnaan",
-            "Jumlah_Size": "Variasi Ukuran",
-            "Jumlah_Warna": "Variasi Warna",
-        }
+        hasil_html = (
+            '<div style="background:#FFFFFF;border:1px solid #EDE8DD;border-radius:10px;'
+            'padding:28px 32px;margin-bottom:16px;">'
+            '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
+            'color:#6B6B6B;letter-spacing:0.15em;text-transform:uppercase;">'
+            'ESTIMASI HARGA RITEL OPTIMAL</div>'
+            '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:12px;">'
+            f'<div style="font-family:\'Instrument Serif\',serif;font-size:56px;'
+            f'color:{segmen_color};line-height:1;letter-spacing:-0.02em;">'
+            f'{format_rupiah(int(pred))}</div>'
+            '<div style="text-align:right;">'
+            '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
+            'color:#6B6B6B;margin-bottom:4px;">Margin Proyeksi</div>'
+            f'<div style="font-family:\'Instrument Serif\',serif;font-size:28px;color:#1A2238;">'
+            f'{margin_pct:.0f}%</div>'
+            '</div></div>'
+            '<div style="margin-top:20px;display:flex;justify-content:space-between;'
+            'padding-top:16px;border-top:1px solid #EDE8DD;flex-wrap:wrap;gap:12px;">'
+            '<div>'
+            '<span style="font-family:\'DM Sans\',sans-serif;font-size:12px;color:#6B6B6B;">Rentang kepercayaan: </span>'
+            '<span style="font-family:\'DM Sans\',sans-serif;font-size:13px;color:#1A2238;font-weight:500;">'
+            f'{format_rupiah(int(pred_lower))} - {format_rupiah(int(pred_upper))}</span>'
+            '</div>'
+            '<div>'
+            f'<span style="background:{segmen_color}22;color:{segmen_color};'
+            'padding:4px 12px;border-radius:999px;font-family:\'DM Sans\',sans-serif;'
+            f'font-size:11px;font-weight:500;">Segmen: {segmen}</span>'
+            '</div></div>'
+            '</div>'
+        )
+        st.markdown(hasil_html, unsafe_allow_html=True)
 
-        with st.container(border=True):
-            render_section_title(
-                "Kontribusi Faktor",
-                "Harga",
-                "Bobot relatif setiap fitur pada keputusan model regresi."
-            )
+        # Kontribusi faktor harga
+        try:
+            coefs = pipeline.named_steps["model"].coef_
+            feature_names = pipeline.named_steps["preprocessor"].get_feature_names_out()
 
-            contribution_sorted = sorted(contribution_pct.items(), key=lambda x: x[1], reverse=True)
-            bars_html = ""
-            for feat, pct in contribution_sorted:
-                label = label_map.get(feat, feat)
-                bars_html += (
-                    '<div style="margin-bottom:14px;">'
-                    '<div style="display:flex;justify-content:space-between;margin-bottom:6px;'
-                    'font-family:\'DM Sans\',sans-serif;font-size:13px;">'
-                    f'<span style="color:#1A2238;">{label}</span>'
-                    f'<span style="color:#B86A4E;font-weight:600;">{pct:.0f}%</span>'
-                    '</div>'
-                    '<div style="height:6px;background:#F2EDE3;border-radius:3px;overflow:hidden;">'
-                    f'<div style="height:100%;width:{pct}%;background:#B86A4E;'
-                    'border-radius:3px;transition:width 0.6s ease;"></div>'
-                    '</div></div>'
+            contribution = {}
+            for feat_cat in feature_categorical:
+                prefix = f"cat__{feat_cat}_"
+                contribution[feat_cat] = sum(abs(coefs[i]) for i, name in enumerate(feature_names) if name.startswith(prefix))
+            for feat_num in feature_numeric:
+                prefix = f"num__{feat_num}"
+                contribution[feat_num] = sum(abs(coefs[i]) for i, name in enumerate(feature_names) if name == prefix)
+
+            total = sum(contribution.values())
+            contribution_pct = {k: (v / total * 100) if total > 0 else 0 for k, v in contribution.items()}
+
+            label_map = {
+                "Teknik Pembuatan": "Teknik Pembatikan",
+                "Kategori": "Lini Koleksi",
+                "Jenis Pewarna": "Jenis Pewarnaan",
+                "Jumlah_Size": "Variasi Ukuran",
+                "Jumlah_Warna": "Variasi Warna",
+            }
+
+            with st.container(border=True):
+                render_section_title(
+                    "Kontribusi Faktor",
+                    "Harga",
+                    "Bobot relatif setiap fitur pada keputusan model regresi."
                 )
-            st.markdown(bars_html, unsafe_allow_html=True)
-    except Exception as e:
-        st.warning(f"Analisis kontribusi tidak tersedia: {str(e)[:100]}")
+
+                contribution_sorted = sorted(contribution_pct.items(), key=lambda x: x[1], reverse=True)
+                bars_html = ""
+                for feat, pct in contribution_sorted:
+                    label = label_map.get(feat, feat)
+                    bars_html += (
+                        '<div style="margin-bottom:14px;">'
+                        '<div style="display:flex;justify-content:space-between;margin-bottom:6px;'
+                        'font-family:\'DM Sans\',sans-serif;font-size:13px;">'
+                        f'<span style="color:#1A2238;">{label}</span>'
+                        f'<span style="color:#B86A4E;font-weight:600;">{pct:.0f}%</span>'
+                        '</div>'
+                        '<div style="height:6px;background:#F2EDE3;border-radius:3px;overflow:hidden;">'
+                        f'<div style="height:100%;width:{pct}%;background:#B86A4E;'
+                        'border-radius:3px;transition:width 0.6s ease;"></div>'
+                        '</div></div>'
+                    )
+                st.markdown(bars_html, unsafe_allow_html=True)
+        except Exception as e:
+            st.warning(f"Analisis kontribusi tidak tersedia: {str(e)[:100]}")
 
 # =============================================================================
-# PRODUK SERUPA - TIERED MATCHING (exact → partial → broad)
+# PRODUK SERUPA - Hanya tampil setelah user submit prediksi
 # =============================================================================
 st.markdown('<div style="height:16px;"></div>', unsafe_allow_html=True)
 
-# Tiered matching strategy agar selalu dapat 3 produk relevan
-tier1 = df[(df["Kategori"] == kategori) & (df["Teknik Pembuatan"] == teknik) &
-           (df["Jenis Pewarna"] == pewarna)]
-tier2 = df[(df["Kategori"] == kategori) & (df["Teknik Pembuatan"] == teknik) &
-           (~df["ID"].isin(tier1["ID"]))]
-tier3 = df[(df["Kategori"] == kategori) & (~df["ID"].isin(tier1["ID"])) &
-           (~df["ID"].isin(tier2["ID"]))]
+if st.session_state.prediksi_submitted:
+    data = st.session_state.prediksi_data
+    kategori_sel = data["kategori"]
+    teknik_sel = data["teknik"]
+    pewarna_sel = data["pewarna"]
 
-# Gabungkan tier dengan label match level
-def label_tier(tier_df, match_level):
-    tmp = tier_df.copy()
-    tmp["match_level"] = match_level
-    return tmp
+    # Tiered matching strategy agar selalu dapat 3 produk relevan
+    tier1 = df[(df["Kategori"] == kategori_sel) & (df["Teknik Pembuatan"] == teknik_sel) &
+               (df["Jenis Pewarna"] == pewarna_sel)]
+    tier2 = df[(df["Kategori"] == kategori_sel) & (df["Teknik Pembuatan"] == teknik_sel) &
+               (~df["ID"].isin(tier1["ID"]))]
+    tier3 = df[(df["Kategori"] == kategori_sel) & (~df["ID"].isin(tier1["ID"])) &
+               (~df["ID"].isin(tier2["ID"]))]
 
-serupa_combined = pd.concat([
-    label_tier(tier1, "Exact match (kategori + teknik + pewarna)"),
-    label_tier(tier2, "Partial match (kategori + teknik)"),
-    label_tier(tier3, "Partial match (kategori saja)"),
-]).head(3)
+    def label_tier(tier_df, match_level):
+        tmp = tier_df.copy()
+        tmp["match_level"] = match_level
+        return tmp
 
-with st.container(border=True):
-    render_section_title(
-        "Produk Serupa di",
-        "Katalog",
-        f"Referensi 3 produk katalog yang paling mirip dengan spesifikasi input "
-        f"(Kategori: <strong>{kategori}</strong>, Teknik: <strong>{teknik}</strong>, "
-        f"Pewarna: <strong>{pewarna}</strong>) untuk validasi harga pasar."
-    )
+    serupa_combined = pd.concat([
+        label_tier(tier1, "Exact match (kategori + teknik + pewarna)"),
+        label_tier(tier2, "Partial match (kategori + teknik)"),
+        label_tier(tier3, "Partial match (kategori saja)"),
+    ]).head(3)
 
-    if len(serupa_combined) == 0:
-        st.info("Belum ada produk dengan kategori yang sama di katalog.")
-    else:
-        # Render 3 produk sebagai grid cards horizontal dengan gambar
-        for _, row in serupa_combined.iterrows():
-            selisih = int(pred - row["Harga_Numerik"])
-            selisih_color = "#5E7A3F" if selisih < 0 else "#B86A4E"
-            selisih_sign = "+" if selisih > 0 else "-"
+    with st.container(border=True):
+        # Compute pred again dari data (agar selisih bisa dihitung)
+        input_data2 = pd.DataFrame([{
+            "Kategori": kategori_sel,
+            "Teknik Pembuatan": teknik_sel,
+            "Jenis Pewarna": pewarna_sel,
+            "Jumlah_Size": data["jml_size"],
+            "Jumlah_Warna": data["jml_warna"]
+        }])
+        pred_val = np.expm1(pipeline.predict(input_data2)[0])
 
-            # Match level badge color
-            if "Exact" in row["match_level"]:
-                badge_color = "#5E7A3F"
-                badge_bg = "#F0F5E8"
-            elif "teknik" in row["match_level"]:
-                badge_color = "#2C4870"
-                badge_bg = "#E8EDF5"
-            else:
-                badge_color = "#B86A4E"
-                badge_bg = "#FDF2E6"
+        render_section_title(
+            "Produk Serupa di",
+            "Katalog",
+            f"Referensi 3 produk katalog yang paling mirip dengan spesifikasi input "
+            f"(Kategori: <strong>{kategori_sel}</strong>, Teknik: <strong>{teknik_sel}</strong>, "
+            f"Pewarna: <strong>{pewarna_sel}</strong>) untuk validasi harga pasar."
+        )
 
-            # Ambil gambar produk
-            img_url = get_image_base64(row["ID"], row["Kategori"])
-            if img_url:
-                img_html = (
-                    f'<img src="{img_url}" style="width:72px;height:72px;'
-                    'object-fit:cover;border-radius:8px;flex-shrink:0;" />'
+        if len(serupa_combined) == 0:
+            st.info("Belum ada produk dengan kategori yang sama di katalog.")
+        else:
+            for _, row in serupa_combined.iterrows():
+                selisih = int(pred_val - row["Harga_Numerik"])
+                selisih_color = "#5E7A3F" if selisih < 0 else "#B86A4E"
+                selisih_sign = "+" if selisih > 0 else "-"
+
+                if "Exact" in row["match_level"]:
+                    badge_color = "#5E7A3F"
+                    badge_bg = "#F0F5E8"
+                elif "teknik" in row["match_level"]:
+                    badge_color = "#2C4870"
+                    badge_bg = "#E8EDF5"
+                else:
+                    badge_color = "#B86A4E"
+                    badge_bg = "#FDF2E6"
+
+                img_url = get_image_base64(row["ID"], row["Kategori"])
+                if img_url:
+                    img_html = (
+                        f'<img src="{img_url}" style="width:72px;height:72px;'
+                        'object-fit:cover;border-radius:8px;flex-shrink:0;" />'
+                    )
+                else:
+                    img_html = (
+                        '<div style="width:72px;height:72px;background:#F2EDE3;'
+                        'border-radius:8px;display:flex;align-items:center;justify-content:center;'
+                        f'color:#B86A4E;font-family:\'Instrument Serif\',serif;font-size:14px;'
+                        f'flex-shrink:0;">{row["ID"]}</div>'
+                    )
+
+                card_html = (
+                    '<div style="display:flex;gap:16px;align-items:center;'
+                    'padding:14px 16px;background:#FDFBF6;border:1px solid #EDE8DD;'
+                    'border-radius:10px;margin-bottom:10px;flex-wrap:wrap;">'
+                    f'{img_html}'
+                    '<div style="flex:1;min-width:180px;">'
+                    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap;">'
+                    '<span style="font-family:\'Instrument Serif\',serif;font-size:17px;'
+                    f'color:#1A2238;">{row["Motif"]}</span>'
+                    f'<span style="background:{badge_bg};color:{badge_color};'
+                    'padding:2px 10px;border-radius:999px;font-family:\'DM Sans\',sans-serif;'
+                    f'font-size:10px;font-weight:600;">{row["match_level"]}</span>'
+                    '</div>'
+                    '<div style="font-family:\'DM Sans\',sans-serif;font-size:12px;color:#6B6B6B;">'
+                    f'{row["Kategori"]} &middot; {row["Teknik Pembuatan"]} &middot; '
+                    f'Pewarna {row["Jenis Pewarna"]} &middot; {row["Bahan"]}</div>'
+                    '</div>'
+                    '<div style="text-align:right;">'
+                    '<div style="font-family:\'Instrument Serif\',serif;font-size:18px;'
+                    f'color:#1A2238;">{row["Harga_Format"]}</div>'
+                    '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
+                    f'color:{selisih_color};font-weight:500;margin-top:4px;">'
+                    f'Selisih: {selisih_sign}{format_rupiah(abs(selisih))}</div>'
+                    '</div>'
+                    '</div>'
                 )
-            else:
-                img_html = (
-                    '<div style="width:72px;height:72px;background:#F2EDE3;'
-                    'border-radius:8px;display:flex;align-items:center;justify-content:center;'
-                    f'color:#B86A4E;font-family:\'Instrument Serif\',serif;font-size:14px;'
-                    f'flex-shrink:0;">{row["ID"]}</div>'
-                )
-
-            card_html = (
-                '<div style="display:flex;gap:16px;align-items:center;'
-                'padding:14px 16px;background:#FDFBF6;border:1px solid #EDE8DD;'
-                'border-radius:10px;margin-bottom:10px;">'
-                f'{img_html}'
-                '<div style="flex:1;">'
-                '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">'
-                '<span style="font-family:\'Instrument Serif\',serif;font-size:17px;'
-                f'color:#1A2238;">{row["Motif"]}</span>'
-                f'<span style="background:{badge_bg};color:{badge_color};'
-                'padding:2px 10px;border-radius:999px;font-family:\'DM Sans\',sans-serif;'
-                f'font-size:10px;font-weight:600;">{row["match_level"]}</span>'
-                '</div>'
-                '<div style="font-family:\'DM Sans\',sans-serif;font-size:12px;color:#6B6B6B;">'
-                f'{row["Kategori"]} &middot; {row["Teknik Pembuatan"]} &middot; '
-                f'Pewarna {row["Jenis Pewarna"]} &middot; {row["Bahan"]}</div>'
-                '</div>'
-                '<div style="text-align:right;">'
-                '<div style="font-family:\'Instrument Serif\',serif;font-size:18px;'
-                f'color:#1A2238;">{row["Harga_Format"]}</div>'
-                '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
-                f'color:{selisih_color};font-weight:500;margin-top:4px;">'
-                f'Selisih: {selisih_sign}{format_rupiah(abs(selisih))}</div>'
-                '</div>'
-                '</div>'
-            )
-            st.markdown(card_html, unsafe_allow_html=True)
+                st.markdown(card_html, unsafe_allow_html=True)
 
 # =============================================================================
-# DISCLAIMER MODEL
+# DISCLAIMER MODEL (selalu tampil - tentang model itu sendiri)
 # =============================================================================
 st.markdown('<div style="height:16px;"></div>', unsafe_allow_html=True)
 disclaimer_html = (

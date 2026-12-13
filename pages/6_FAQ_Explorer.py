@@ -58,13 +58,16 @@ with col_search:
 
 with col_export:
     csv_bytes = faq.to_csv(index=False).encode("utf-8")
-    st.download_button(
-        "Export CSV",
-        data=csv_bytes,
-        file_name="faq_batik_tjah_ayoe.csv",
-        mime="text/csv",
-        use_container_width=True
-    )
+    # Wrap tombol supaya compact + align kanan (tidak full column besar)
+    spacer_f, btn_f = st.columns([1, 2])
+    with btn_f:
+        st.download_button(
+            "Export CSV",
+            data=csv_bytes,
+            file_name="faq_batik_tjah_ayoe.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
 
 # Filter kategori
 kategori_list = ["Semua"] + sorted(faq["kategori_faq"].unique().tolist())

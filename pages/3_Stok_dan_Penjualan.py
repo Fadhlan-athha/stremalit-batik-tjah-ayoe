@@ -186,7 +186,7 @@ with col_bar:
         )
 
         top10 = df.sort_values("Terjual_Dummy", ascending=True).tail(10)
-        labels_top = [f"{row['Motif'][:20]}" for _, row in top10.iterrows()]
+        labels_top = [f"{row['Motif'][:18]}" for _, row in top10.iterrows()]
 
         fig_top = go.Figure(data=[go.Bar(
             y=labels_top,
@@ -197,18 +197,20 @@ with col_bar:
                 line=dict(width=0)
             ),
             text=[f"{v} pcs" for v in top10["Terjual_Dummy"]],
-            textposition="outside",
-            textfont=dict(family="DM Sans", size=11, color="#1A2238"),
+            # auto: text inside bar jika muat, outside jika tidak (fit mobile & desktop)
+            textposition="auto",
+            textfont=dict(family="DM Sans", size=11, color="#FFFFFF"),
             hovertemplate="<b>%{y}</b><br>Terjual: %{x} pcs<extra></extra>"
         )])
 
         layout_top = {**get_plotly_layout_defaults(),
                       "height": 440, "showlegend": False,
                       "xaxis": dict(gridcolor="#EDE8DD", linecolor="#EDE8DD", showticklabels=False,
-                                     range=[0, top10["Terjual_Dummy"].max() * 1.2]),
+                                     range=[0, top10["Terjual_Dummy"].max() * 1.15]),
                       "yaxis": dict(gridcolor="#FFFFFF", linecolor="#FFFFFF",
-                                     tickfont=dict(size=11, color="#1A2238")),
-                      "margin": dict(l=30, r=60, t=10, b=20)}
+                                     tickfont=dict(size=11, color="#1A2238"),
+                                     automargin=True),
+                      "margin": dict(l=110, r=20, t=10, b=20)}
         fig_top.update_layout(**layout_top)
         st.plotly_chart(fig_top, use_container_width=True, config={"displayModeBar": False})
 

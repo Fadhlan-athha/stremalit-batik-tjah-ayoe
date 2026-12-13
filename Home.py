@@ -17,7 +17,7 @@ st.set_page_config(
     page_title="Tjah Ayoe - Admin Studio",
     page_icon="◉",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="auto"
 )
 
 # Inject CSS kustom BTA
@@ -34,12 +34,15 @@ render_sidebar(current_page="home")
 # =============================================================================
 # HEADER
 # =============================================================================
-col_crumb, col_action = st.columns([4, 1])
+col_crumb, col_action = st.columns([6, 1])
 with col_crumb:
     render_breadcrumb("ANALYTICS OVERVIEW", "Home")
 with col_action:
-    if st.button("Logout", key="btn_logout_home", use_container_width=True):
-        logout()
+    # Spacer kiri supaya tombol Logout ter-align ke kanan, bukan full width.
+    spacer, btn_slot = st.columns([1, 2])
+    with btn_slot:
+        if st.button("Logout", key="btn_logout_home", use_container_width=True, type="secondary"):
+            logout()
 
 render_page_header(
     title_normal="Ringkasan analitik",
@@ -119,10 +122,13 @@ with col_chart:
             colors=BTA_CHART_PALETTE[:len(kategori_counts)],
             line=dict(color="#FFFFFF", width=2)
         ),
-        textinfo="label+percent",
-        textposition="outside",
+        # Label persentase di dalam slice supaya tidak terpotong di sisi chart
+        textinfo="percent",
+        textposition="inside",
+        insidetextorientation="horizontal",
+        textfont=dict(size=12, color="#FFFFFF", family="DM Sans"),
         hovertemplate="<b>%{label}</b><br>%{value} produk (%{percent})<extra></extra>",
-        showlegend=False
+        showlegend=True
     )])
 
     fig_donut.add_annotation(
@@ -132,8 +138,17 @@ with col_chart:
         showarrow=False
     )
 
-    layout = {**get_plotly_layout_defaults(), "height": 380,
-              "margin": dict(l=20, r=20, t=20, b=20)}
+    # Legend horizontal di bawah agar nama kategori terbaca jelas di semua ukuran layar
+    layout = {**get_plotly_layout_defaults(), "height": 420,
+              "margin": dict(l=20, r=20, t=20, b=80),
+              "showlegend": True,
+              "legend": dict(
+                  orientation="h",
+                  yanchor="bottom", y=-0.2,
+                  xanchor="center", x=0.5,
+                  font=dict(size=11, color="#1A2238", family="DM Sans"),
+                  itemsizing="constant"
+              )}
     fig_donut.update_layout(**layout)
     st.plotly_chart(fig_donut, use_container_width=True, config={"displayModeBar": False})
 
