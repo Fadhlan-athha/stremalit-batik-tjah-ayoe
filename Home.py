@@ -4,7 +4,7 @@ Dashboard Admin Batik Tjah Ayoe - Halaman Home / Overview.
 import streamlit as st
 import plotly.graph_objects as go
 
-from utils.auth import check_authentication, login_form, logout
+from utils.auth import check_authentication, login_form
 from utils.theme import apply_bta_theme, render_sidebar, render_breadcrumb, BTA_CHART_PALETTE
 from utils.data_loader import load_katalog, generate_dummy_metrics, format_rupiah_short, get_image_base64
 from utils.components import (
@@ -14,10 +14,10 @@ from utils.components import (
 
 # Konfigurasi halaman browser
 st.set_page_config(
-    page_title="Tjah Ayoe - Admin Studio",
+    page_title="Tjah Ayoe - Admin",
     page_icon="◉",
     layout="wide",
-    initial_sidebar_state="auto"
+    initial_sidebar_state="expanded"
 )
 
 # Inject CSS kustom BTA
@@ -28,26 +28,18 @@ if not check_authentication():
     login_form()
     st.stop()
 
-# Sidebar dengan item home ditandai aktif
+# Sidebar dengan item home ditandai aktif (sudah termasuk tombol Logout di bawah)
 render_sidebar(current_page="home")
 
 # =============================================================================
 # HEADER
 # =============================================================================
-col_crumb, col_action = st.columns([6, 1])
-with col_crumb:
-    render_breadcrumb("ANALYTICS OVERVIEW", "Home")
-with col_action:
-    # Spacer kiri supaya tombol Logout ter-align ke kanan, bukan full width.
-    spacer, btn_slot = st.columns([1, 2])
-    with btn_slot:
-        if st.button("Logout", key="btn_logout_home", use_container_width=True, type="secondary"):
-            logout()
+render_breadcrumb("ANALYTICS OVERVIEW", "Home")
 
 render_page_header(
     title_normal="Ringkasan analitik",
     title_italic="Tjah Ayoe",
-    subtitle="Metrik katalog riil (33 produk) dipadukan dengan simulasi inventaris dan kepuasan pelanggan untuk eksplorasi pola dan analitik portofolio. Data operasional riil (pesanan masuk, order management) berada di React Admin Dashboard."
+    subtitle="Metrik katalog (33 produk) dipadukan dengan simulasi inventaris dan kepuasan pelanggan untuk eksplorasi pola dan analitik portofolio. Data operasional (pesanan masuk, order management) berada di React Admin Dashboard."
 )
 
 # =============================================================================
@@ -226,7 +218,6 @@ for idx, (_, row) in enumerate(produk_pilihan.iterrows()):
         img_data_url = get_image_base64(row["ID"], row["Kategori"])
 
         if img_data_url:
-            # Gambar riil produk
             image_html = (
                 f'<div style="height:220px;background:#F2EDE3;'
                 'display:flex;align-items:center;justify-content:center;overflow:hidden;">'

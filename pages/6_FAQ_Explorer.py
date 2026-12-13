@@ -1,8 +1,6 @@
 """
 Halaman FAQ Explorer - Basis pengetahuan 35 FAQ Batik Tjah Ayoe.
 Fitur: search real-time, filter per kategori, scrollable list, export CSV.
-Scroll effect: hanya daftar pertanyaan yang scroll (pattern seperti katalog FE).
-Semua HTML flat.
 """
 import streamlit as st
 import pandas as pd
@@ -12,10 +10,15 @@ from utils.theme import apply_bta_theme, render_sidebar, render_breadcrumb
 from utils.data_loader import load_faq
 from utils.components import render_page_header
 
-st.set_page_config(page_title="FAQ Explorer - Tjah Ayoe", page_icon="?", layout="wide")
+st.set_page_config(
+    page_title="FAQ Explorer - Tjah Ayoe",
+    page_icon="?",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 apply_bta_theme()
 
-# Tambah CSS khusus FAQ scrollable (flat, satu block tanpa indent)
+# CSS khusus FAQ scrollable
 scroll_css = """
 <style>
 .bta-faq-scroll { max-height: 650px; overflow-y: auto; padding-right: 8px; scroll-behavior: smooth; }
@@ -33,11 +36,7 @@ if not check_authentication():
 
 render_sidebar(current_page="faq")
 
-# Header + export button
-col_crumb, col_export = st.columns([4, 1])
-with col_crumb:
-    render_breadcrumb("KNOWLEDGE BASE", "FAQ Explorer")
-
+render_breadcrumb("KNOWLEDGE BASE", "FAQ Explorer")
 render_page_header(
     title_normal="Basis pengetahuan",
     title_italic="layanan pelanggan",
@@ -47,8 +46,8 @@ render_page_header(
 # Load data
 faq = load_faq()
 
-# Search bar + export
-col_search, col_count = st.columns([3, 1])
+# Search bar + export sejajar rapi di desktop dan stack penuh di HP
+col_search, col_export = st.columns([4, 1])
 with col_search:
     query = st.text_input(
         "Cari pertanyaan atau kata kunci",
@@ -58,16 +57,13 @@ with col_search:
 
 with col_export:
     csv_bytes = faq.to_csv(index=False).encode("utf-8")
-    # Wrap tombol supaya compact + align kanan (tidak full column besar)
-    spacer_f, btn_f = st.columns([1, 2])
-    with btn_f:
-        st.download_button(
-            "Export CSV",
-            data=csv_bytes,
-            file_name="faq_batik_tjah_ayoe.csv",
-            mime="text/csv",
-            use_container_width=True
-        )
+    st.download_button(
+        "Export CSV",
+        data=csv_bytes,
+        file_name="faq_batik_tjah_ayoe.csv",
+        mime="text/csv",
+        use_container_width=True
+    )
 
 # Filter kategori
 kategori_list = ["Semua"] + sorted(faq["kategori_faq"].unique().tolist())
@@ -114,15 +110,12 @@ else:
         "Pengiriman & Retur": "#1A2238",
     }
 
-    # Buka scroll container
     st.markdown('<div class="bta-faq-scroll">', unsafe_allow_html=True)
 
     for _, row in faq_filtered.iterrows():
         kat_color = kategori_colors.get(row["kategori_faq"], "#6B6B6B")
 
-        # Pakai expander native
         with st.expander(f"**{row['id']}** · {row['pertanyaan']}", expanded=False):
-            # Content jawaban (flat HTML single string)
             content_html = (
                 '<div style="padding:8px 4px;">'
                 '<div style="display:inline-block;padding:3px 10px;'
@@ -137,7 +130,6 @@ else:
             )
             st.markdown(content_html, unsafe_allow_html=True)
 
-            # Sumber (jika ada)
             if pd.notna(row.get("sumber")) and str(row["sumber"]).strip():
                 sumber_html = (
                     '<div style="padding:10px 14px;background:#F2EDE3;border-radius:6px;'
@@ -146,7 +138,6 @@ else:
                 )
                 st.markdown(sumber_html, unsafe_allow_html=True)
 
-            # Catatan keterbatasan (jika ada)
             if pd.notna(row.get("catatan_keterbatasan")) and str(row["catatan_keterbatasan"]).strip():
                 catatan_html = (
                     '<div style="padding:10px 14px;background:#FFF8EC;border-left:2px solid #C9A96B;'
@@ -156,5 +147,4 @@ else:
                 )
                 st.markdown(catatan_html, unsafe_allow_html=True)
 
-    # Tutup scroll container
     st.markdown('</div>', unsafe_allow_html=True)

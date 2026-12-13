@@ -11,7 +11,12 @@ from utils.theme import apply_bta_theme, render_sidebar, render_breadcrumb
 from utils.data_loader import load_katalog, compute_similarity_matrix, get_image_base64
 from utils.components import render_page_header, render_section_title, render_price_tier_color
 
-st.set_page_config(page_title="Rekomendasi Mirip - Tjah Ayoe", page_icon="○", layout="wide")
+st.set_page_config(
+    page_title="Rekomendasi Mirip - Tjah Ayoe",
+    page_icon="○",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 apply_bta_theme()
 
 if not check_authentication():
@@ -26,9 +31,9 @@ with col_crumb:
     render_breadcrumb("SIMILARITY ENGINE", "Rekomendasi Mirip")
 with col_badge:
     badge_html = (
-        '<div style="text-align:right;padding-top:8px;">'
+        '<div style="display:flex;justify-content:flex-end;padding-top:4px;">'
         '<span style="background:#F2EDE3;color:#1A2238;padding:6px 14px;'
-        'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:11px;">'
+        'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:11px;white-space:nowrap;">'
         'Engine: <strong>Cosine Similarity &middot; TF-IDF</strong></span>'
         '</div>'
     )
@@ -59,22 +64,21 @@ with col_right:
     selected_idx = df.index[df["ID"] == selected_id].tolist()[0]
 
 # =============================================================================
-# CARD PRODUK ACUAN dengan GAMBAR
+# CARD PRODUK ACUAN dengan GAMBAR (RESPONSIVE)
 # =============================================================================
 acuan = df.iloc[selected_idx]
 tier_color = render_price_tier_color(acuan["Harga_Numerik"])
 
-# Ambil gambar produk acuan
 img_url_acuan = get_image_base64(acuan["ID"], acuan["Kategori"])
 if img_url_acuan:
     img_acuan_html = (
-        f'<img src="{img_url_acuan}" style="width:100px;height:100px;'
+        f'<img src="{img_url_acuan}" style="width:92px;height:92px;'
         'object-fit:cover;border-radius:8px;flex-shrink:0;" />'
     )
 else:
     motif_short = acuan["Motif"][:6]
     img_acuan_html = (
-        '<div style="width:100px;height:100px;'
+        '<div style="width:92px;height:92px;'
         f'background:linear-gradient(135deg,{tier_color}22 0%,{tier_color}44 100%);'
         f'border-radius:8px;display:flex;align-items:center;justify-content:center;'
         f'color:{tier_color};font-family:\'Instrument Serif\',serif;font-size:24px;'
@@ -83,23 +87,23 @@ else:
 
 acuan_html = (
     '<div style="background:#FFFFFF;border:1px solid #EDE8DD;border-radius:10px;'
-    'padding:24px;margin-bottom:20px;display:flex;gap:24px;align-items:center;">'
+    'padding:20px 22px;margin-bottom:20px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;">'
     f'{img_acuan_html}'
-    '<div style="flex:1;">'
+    '<div style="flex:1;min-width:200px;">'
     '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
     f'color:#B86A4E;letter-spacing:0.15em;text-transform:uppercase;">'
     f'PRODUK ACUAN &middot; {acuan["ID"]}</div>'
-    '<div style="font-family:\'Instrument Serif\',serif;font-size:28px;'
-    f'color:#1A2238;margin-top:6px;line-height:1.2;">{acuan["Motif"]}</div>'
+    '<div style="font-family:\'Instrument Serif\',serif;font-size:26px;'
+    f'color:#1A2238;margin-top:4px;line-height:1.2;">{acuan["Motif"]}</div>'
     '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
-    f'color:#6B6B6B;margin-top:8px;">{acuan["Kategori"]} &middot; {acuan["Bahan"]} &middot; '
+    f'color:#6B6B6B;margin-top:6px;line-height:1.45;">{acuan["Kategori"]} &middot; {acuan["Bahan"]} &middot; '
     f'{acuan["Teknik Pembuatan"]} &middot; Pewarna {acuan["Jenis Pewarna"]}</div>'
     '</div>'
-    '<div style="text-align:right;">'
-    '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
+    '<div style="margin-left:auto;">'
+    '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;'
     'color:#6B6B6B;letter-spacing:0.15em;text-transform:uppercase;">HARGA RITEL</div>'
-    f'<div style="font-family:\'Instrument Serif\',serif;font-size:32px;'
-    f'color:{tier_color};margin-top:4px;">{acuan["Harga_Format"]}</div>'
+    f'<div style="font-family:\'Instrument Serif\',serif;font-size:28px;'
+    f'color:{tier_color};margin-top:2px;white-space:nowrap;">{acuan["Harga_Format"]}</div>'
     '</div>'
     '</div>'
 )
@@ -113,7 +117,7 @@ with col_rec_title:
     render_section_title("4 Rekomendasi", "Terdekat")
 with col_rec_sub:
     sub_html = (
-        '<div style="text-align:right;padding-top:14px;'
+        '<div style="text-align:right;padding-top:12px;'
         'font-family:\'DM Sans\',sans-serif;font-size:11px;'
         'color:#6B6B6B;letter-spacing:0.1em;text-transform:uppercase;">'
         'Diurutkan berdasarkan skor kemiripan</div>'
@@ -157,24 +161,22 @@ for row_grp in range(2):
         motif_sim, bahan_sim, harga_sim = compute_subscores(acuan, target)
         tier_col = render_price_tier_color(target["Harga_Numerik"])
 
-        # Ambil gambar target
         img_url = get_image_base64(target["ID"], target["Kategori"])
         if img_url:
             img_html = (
-                f'<img src="{img_url}" style="width:80px;height:80px;'
+                f'<img src="{img_url}" style="width:76px;height:76px;'
                 'object-fit:cover;border-radius:8px;flex-shrink:0;" />'
             )
         else:
             target_motif_short = target["Motif"][:5]
             img_html = (
-                f'<div style="width:80px;height:80px;border-radius:8px;'
+                f'<div style="width:76px;height:76px;border-radius:8px;'
                 f'background:linear-gradient(135deg,{tier_col}22 0%,{tier_col}44 100%);'
                 f'display:flex;align-items:center;justify-content:center;'
                 f'color:{tier_col};font-family:\'Instrument Serif\',serif;'
                 f'font-size:18px;font-style:italic;flex-shrink:0;">{target_motif_short}</div>'
             )
 
-        # Alasan kesamaan dinamis
         if motif_sim > 0.8:
             alasan = "Motif identik dengan acuan"
         elif bahan_sim > 0.8:
@@ -187,27 +189,27 @@ for row_grp in range(2):
         with cols[col_grp]:
             rec_html = (
                 '<div style="background:#FFFFFF;border:1px solid #EDE8DD;'
-                'border-radius:10px;padding:20px;margin-bottom:16px;'
+                'border-radius:10px;padding:18px;margin-bottom:14px;'
                 'transition:transform 0.2s ease,box-shadow 0.2s ease;">'
-                '<div style="display:flex;gap:16px;align-items:start;">'
+                '<div style="display:flex;gap:14px;align-items:start;">'
                 f'{img_html}'
-                '<div style="flex:1;">'
-                '<div style="display:flex;justify-content:space-between;align-items:start;">'
+                '<div style="flex:1;min-width:0;">'
+                '<div style="display:flex;justify-content:space-between;align-items:start;gap:8px;flex-wrap:wrap;">'
                 '<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;'
                 f'color:#B86A4E;letter-spacing:0.1em;text-transform:uppercase;">{target["Kategori"]}</div>'
                 '<div style="background:#F0F5E8;color:#5E7A3F;padding:3px 10px;'
                 'border-radius:999px;font-family:\'DM Sans\',sans-serif;'
-                f'font-size:10px;font-weight:600;">{score:.0f}% MIRIP</div>'
+                f'font-size:10px;font-weight:600;white-space:nowrap;">{score:.0f}% MIRIP</div>'
                 '</div>'
                 f'<div style="font-family:\'Instrument Serif\',serif;font-size:20px;'
-                f'color:#1A2238;margin-top:4px;">{target["Motif"]}</div>'
+                f'color:#1A2238;margin-top:4px;line-height:1.25;">{target["Motif"]}</div>'
                 f'<div style="font-family:\'Instrument Serif\',serif;font-size:16px;'
                 f'color:{tier_col};margin-top:4px;">{target["Harga_Format"]}</div>'
                 f'<div style="font-family:\'DM Sans\',sans-serif;font-size:12px;'
-                f'color:#6B6B6B;margin-top:8px;">{alasan}</div>'
+                f'color:#6B6B6B;margin-top:6px;">{alasan}</div>'
                 '</div></div>'
-                '<div style="margin-top:16px;padding-top:14px;border-top:1px solid #EDE8DD;'
-                'display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">'
+                '<div style="margin-top:14px;padding-top:12px;border-top:1px solid #EDE8DD;'
+                'display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">'
                 '<div>'
                 f'<div style="font-family:\'DM Sans\',sans-serif;font-size:10px;color:#6B6B6B;">'
                 f'Motif {motif_sim*100:.0f}%</div>'

@@ -8,7 +8,12 @@ from utils.theme import apply_bta_theme, render_sidebar, render_breadcrumb
 from utils.data_loader import generate_dummy_metrics, get_image_base64
 from utils.components import render_page_header
 
-st.set_page_config(page_title="Katalog Produk - Tjah Ayoe", page_icon="◱", layout="wide")
+st.set_page_config(
+    page_title="Katalog Produk - Tjah Ayoe",
+    page_icon="◱",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 apply_bta_theme()
 
 if not check_authentication():
@@ -80,11 +85,11 @@ sort_col, sort_asc = sort_map[sort_opt]
 df_filtered = df_filtered.sort_values(sort_col, ascending=sort_asc)
 
 # Count + Export
-col_count, col_btn = st.columns([3, 1])
+col_count, col_btn = st.columns([4, 1])
 with col_count:
     count_html = (
         '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
-        'color:#6B6B6B;padding-top:6px;">'
+        'color:#6B6B6B;padding-top:8px;">'
         f'Menampilkan <strong style="color:#1A2238;">{len(df_filtered)} produk</strong> '
         f'dari total {len(df)} produk aktif.</div>'
     )
@@ -100,16 +105,13 @@ with col_btn:
         "Status_Stok": "Status"
     })
     csv_bytes = export_df.to_csv(index=False).encode("utf-8")
-    # Wrap tombol supaya natural width (tidak full column), align kanan.
-    spacer_exp, btn_exp = st.columns([1, 2])
-    with btn_exp:
-        st.download_button(
-            "Export CSV Katalog",
-            data=csv_bytes,
-            file_name="katalog_batik_tjah_ayoe.csv",
-            mime="text/csv",
-            use_container_width=True
-        )
+    st.download_button(
+        "Export CSV Katalog",
+        data=csv_bytes,
+        file_name="katalog_batik_tjah_ayoe.csv",
+        mime="text/csv",
+        use_container_width=True
+    )
 
 st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
 
@@ -117,7 +119,6 @@ st.markdown('<div style="height:12px;"></div>', unsafe_allow_html=True)
 # RENDER TABLE dengan thumbnail GAMBAR
 # =============================================================================
 def status_badge(status: str) -> str:
-    # white-space:nowrap + display:inline-block agar badge tidak pecah 2 baris di mobile
     if status == "Tersedia":
         return ('<span style="color:#5E7A3F;background:#F0F5E8;border:1px solid #5E7A3F;'
                 'padding:3px 10px;border-radius:999px;font-size:11px;font-weight:500;'
@@ -135,7 +136,6 @@ def status_badge(status: str) -> str:
 if len(df_filtered) == 0:
     st.info("Tidak ada produk yang cocok dengan filter. Coba ubah kata kunci atau reset filter.")
 else:
-    # Build table HTML dengan kolom gambar sebagai thumbnail
     table_parts = []
     table_parts.append(
         '<style>.bta-catalog-table tbody tr:hover { background:#FDFBF6; cursor:pointer; }</style>'
@@ -185,7 +185,6 @@ else:
             nama_pendek = nama_pendek[:46] + "..."
         stok_color = "#A74E5F" if row["Stok_Dummy"] < 5 else "#1A2238"
 
-        # Ambil gambar sebagai base64 data URL
         img_url = get_image_base64(row["ID"], row["Kategori"])
         if img_url:
             img_cell = (
@@ -220,7 +219,7 @@ else:
         )
         table_parts.append(
             '<td style="padding:14px 16px;font-family:\'Instrument Serif\',serif;'
-            f'font-size:15px;color:#1A2238;text-align:right;">{row["Harga_Format"]}</td>'
+            f'font-size:15px;color:#1A2238;text-align:right;white-space:nowrap;">{row["Harga_Format"]}</td>'
         )
         table_parts.append(
             '<td style="padding:14px 16px;font-family:\'DM Sans\',sans-serif;'

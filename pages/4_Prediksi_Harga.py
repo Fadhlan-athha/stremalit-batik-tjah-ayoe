@@ -12,7 +12,12 @@ from utils.theme import apply_bta_theme, render_sidebar, render_breadcrumb
 from utils.data_loader import load_katalog, load_model, format_rupiah, format_rupiah_short, get_image_base64
 from utils.components import render_page_header, render_section_title
 
-st.set_page_config(page_title="Prediksi Harga - Tjah Ayoe", page_icon="◉", layout="wide")
+st.set_page_config(
+    page_title="Prediksi Harga - Tjah Ayoe",
+    page_icon="◉",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
 apply_bta_theme()
 
 if not check_authentication():
@@ -55,15 +60,15 @@ with col_crumb:
     render_breadcrumb("PRICE PREDICTION MODEL", "Prediksi Harga")
 with col_metrics:
     metrics_html = (
-        '<div style="text-align:right;padding-top:8px;">'
-        '<span style="background:#F2EDE3;color:#1A2238;padding:6px 14px;'
-        'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:11px;'
-        f'margin-right:6px;">Model: <strong>{best_model_name}</strong></span>'
-        '<span style="background:#F2EDE3;color:#1A2238;padding:6px 14px;'
-        'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:11px;'
-        f'margin-right:6px;">R&sup2; CV: <strong>{metrics["loocv_r2"]:.2f}</strong></span>'
-        '<span style="background:#F2EDE3;color:#1A2238;padding:6px 14px;'
-        'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:11px;">'
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;padding-top:4px;">'
+        '<span style="background:#F2EDE3;color:#1A2238;padding:5px 12px;'
+        'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:11px;white-space:nowrap;">'
+        f'Model: <strong>{best_model_name}</strong></span>'
+        '<span style="background:#F2EDE3;color:#1A2238;padding:5px 12px;'
+        'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:11px;white-space:nowrap;">'
+        f'R&sup2; CV: <strong>{metrics["loocv_r2"]:.2f}</strong></span>'
+        '<span style="background:#F2EDE3;color:#1A2238;padding:5px 12px;'
+        'border-radius:999px;font-family:\'DM Sans\',sans-serif;font-size:11px;white-space:nowrap;">'
         f'MAE: <strong>{format_rupiah_short(int(metrics["loocv_mae"]))}</strong></span>'
         '</div>'
     )
@@ -127,7 +132,6 @@ with col_form:
                 type="primary"
             )
 
-        # Setelah form submit, simpan data input ke session_state
         if submitted:
             st.session_state.prediksi_submitted = True
             st.session_state.prediksi_data = {
@@ -140,13 +144,12 @@ with col_form:
 
 with col_hasil:
     if not st.session_state.prediksi_submitted:
-        # Placeholder empty state - hasil belum ditampilkan sebelum user submit
         placeholder_html = (
             '<div style="background:#FFFFFF;border:1px dashed #DDD6C7;'
-            'border-radius:10px;padding:48px 32px;text-align:center;'
+            'border-radius:10px;padding:40px 24px;text-align:center;'
             'min-height:320px;display:flex;flex-direction:column;'
             'align-items:center;justify-content:center;">'
-            '<div style="font-family:\'Instrument Serif\',serif;font-size:28px;'
+            '<div style="font-family:\'Instrument Serif\',serif;font-size:26px;'
             'color:#6B6B6B;font-style:italic;line-height:1.3;margin-bottom:10px;">'
             'Hasil prediksi akan muncul di sini</div>'
             '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
@@ -158,7 +161,6 @@ with col_hasil:
         )
         st.markdown(placeholder_html, unsafe_allow_html=True)
     else:
-        # Ambil data dari session_state (dari submit terakhir)
         data = st.session_state.prediksi_data
         input_data = pd.DataFrame([{
             "Kategori": data["kategori"],
@@ -168,7 +170,6 @@ with col_hasil:
             "Jumlah_Warna": data["jml_warna"]
         }])
 
-        # Prediksi
         pred_log = pipeline.predict(input_data)[0]
         pred = np.expm1(pred_log)
 
@@ -191,22 +192,22 @@ with col_hasil:
 
         hasil_html = (
             '<div style="background:#FFFFFF;border:1px solid #EDE8DD;border-radius:10px;'
-            'padding:28px 32px;margin-bottom:16px;">'
+            'padding:24px 26px;margin-bottom:16px;">'
             '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
             'color:#6B6B6B;letter-spacing:0.15em;text-transform:uppercase;">'
             'ESTIMASI HARGA RITEL OPTIMAL</div>'
-            '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:12px;">'
-            f'<div style="font-family:\'Instrument Serif\',serif;font-size:56px;'
-            f'color:{segmen_color};line-height:1;letter-spacing:-0.02em;">'
+            '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-top:14px;flex-wrap:wrap;gap:12px;">'
+            f'<div style="font-family:\'Instrument Serif\',serif;font-size:clamp(32px, 5vw, 52px);'
+            f'color:{segmen_color};line-height:1.05;letter-spacing:-0.02em;">'
             f'{format_rupiah(int(pred))}</div>'
-            '<div style="text-align:right;">'
+            '<div>'
             '<div style="font-family:\'DM Sans\',sans-serif;font-size:11px;'
-            'color:#6B6B6B;margin-bottom:4px;">Margin Proyeksi</div>'
-            f'<div style="font-family:\'Instrument Serif\',serif;font-size:28px;color:#1A2238;">'
+            'color:#6B6B6B;margin-bottom:2px;">Margin Proyeksi</div>'
+            f'<div style="font-family:\'Instrument Serif\',serif;font-size:26px;color:#1A2238;">'
             f'{margin_pct:.0f}%</div>'
             '</div></div>'
-            '<div style="margin-top:20px;display:flex;justify-content:space-between;'
-            'padding-top:16px;border-top:1px solid #EDE8DD;flex-wrap:wrap;gap:12px;">'
+            '<div style="margin-top:18px;display:flex;justify-content:space-between;align-items:center;'
+            'padding-top:14px;border-top:1px solid #EDE8DD;flex-wrap:wrap;gap:10px;">'
             '<div>'
             '<span style="font-family:\'DM Sans\',sans-serif;font-size:12px;color:#6B6B6B;">Rentang kepercayaan: </span>'
             '<span style="font-family:\'DM Sans\',sans-serif;font-size:13px;color:#1A2238;font-weight:500;">'
@@ -215,7 +216,7 @@ with col_hasil:
             '<div>'
             f'<span style="background:{segmen_color}22;color:{segmen_color};'
             'padding:4px 12px;border-radius:999px;font-family:\'DM Sans\',sans-serif;'
-            f'font-size:11px;font-weight:500;">Segmen: {segmen}</span>'
+            f'font-size:11px;font-weight:500;white-space:nowrap;">Segmen: {segmen}</span>'
             '</div></div>'
             '</div>'
         )
@@ -283,7 +284,6 @@ if st.session_state.prediksi_submitted:
     teknik_sel = data["teknik"]
     pewarna_sel = data["pewarna"]
 
-    # Tiered matching strategy agar selalu dapat 3 produk relevan
     tier1 = df[(df["Kategori"] == kategori_sel) & (df["Teknik Pembuatan"] == teknik_sel) &
                (df["Jenis Pewarna"] == pewarna_sel)]
     tier2 = df[(df["Kategori"] == kategori_sel) & (df["Teknik Pembuatan"] == teknik_sel) &
@@ -303,7 +303,6 @@ if st.session_state.prediksi_submitted:
     ]).head(3)
 
     with st.container(border=True):
-        # Compute pred again dari data (agar selisih bisa dihitung)
         input_data2 = pd.DataFrame([{
             "Kategori": kategori_sel,
             "Teknik Pembuatan": teknik_sel,
@@ -342,19 +341,19 @@ if st.session_state.prediksi_submitted:
                 img_url = get_image_base64(row["ID"], row["Kategori"])
                 if img_url:
                     img_html = (
-                        f'<img src="{img_url}" style="width:72px;height:72px;'
+                        f'<img src="{img_url}" style="width:68px;height:68px;'
                         'object-fit:cover;border-radius:8px;flex-shrink:0;" />'
                     )
                 else:
                     img_html = (
-                        '<div style="width:72px;height:72px;background:#F2EDE3;'
+                        '<div style="width:68px;height:68px;background:#F2EDE3;'
                         'border-radius:8px;display:flex;align-items:center;justify-content:center;'
                         f'color:#B86A4E;font-family:\'Instrument Serif\',serif;font-size:14px;'
                         f'flex-shrink:0;">{row["ID"]}</div>'
                     )
 
                 card_html = (
-                    '<div style="display:flex;gap:16px;align-items:center;'
+                    '<div style="display:flex;gap:14px;align-items:center;'
                     'padding:14px 16px;background:#FDFBF6;border:1px solid #EDE8DD;'
                     'border-radius:10px;margin-bottom:10px;flex-wrap:wrap;">'
                     f'{img_html}'
@@ -364,17 +363,17 @@ if st.session_state.prediksi_submitted:
                     f'color:#1A2238;">{row["Motif"]}</span>'
                     f'<span style="background:{badge_bg};color:{badge_color};'
                     'padding:2px 10px;border-radius:999px;font-family:\'DM Sans\',sans-serif;'
-                    f'font-size:10px;font-weight:600;">{row["match_level"]}</span>'
+                    f'font-size:10px;font-weight:600;white-space:nowrap;">{row["match_level"]}</span>'
                     '</div>'
                     '<div style="font-family:\'DM Sans\',sans-serif;font-size:12px;color:#6B6B6B;">'
                     f'{row["Kategori"]} &middot; {row["Teknik Pembuatan"]} &middot; '
                     f'Pewarna {row["Jenis Pewarna"]} &middot; {row["Bahan"]}</div>'
                     '</div>'
-                    '<div style="text-align:right;">'
+                    '<div style="text-align:right;margin-left:auto;">'
                     '<div style="font-family:\'Instrument Serif\',serif;font-size:18px;'
-                    f'color:#1A2238;">{row["Harga_Format"]}</div>'
+                    f'color:#1A2238;white-space:nowrap;">{row["Harga_Format"]}</div>'
                     '<div style="font-family:\'DM Sans\',sans-serif;font-size:13px;'
-                    f'color:{selisih_color};font-weight:500;margin-top:4px;">'
+                    f'color:{selisih_color};font-weight:500;margin-top:4px;white-space:nowrap;">'
                     f'Selisih: {selisih_sign}{format_rupiah(abs(selisih))}</div>'
                     '</div>'
                     '</div>'
@@ -382,7 +381,7 @@ if st.session_state.prediksi_submitted:
                 st.markdown(card_html, unsafe_allow_html=True)
 
 # =============================================================================
-# DISCLAIMER MODEL (selalu tampil - tentang model itu sendiri)
+# DISCLAIMER MODEL
 # =============================================================================
 st.markdown('<div style="height:16px;"></div>', unsafe_allow_html=True)
 disclaimer_html = (
